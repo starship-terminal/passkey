@@ -399,6 +399,28 @@ CARGO = Store(
     fix="cargo login",
 )
 
+APPSTORECONNECT = Store(
+    id="appstoreconnect",
+    name="App Store Connect API keys",
+    kind="pkg",
+    aliases=("apple", "asc", "notarytool", "altool", "testflight"),
+    paths=(
+        PathSpec(
+            "~/.appstoreconnect/private_keys",
+            fmt="p8dir",
+            role="keys",
+            marker=True,
+            env="API_PRIVATE_KEYS_DIR",
+        ),
+        PathSpec("~/.private_keys", fmt="p8dir", role="keys", marker=True),
+        PathSpec("~/private_keys", fmt="p8dir", role="keys", marker=True),
+    ),
+    id_fields=frozenset({"key_id"}),
+    docs="https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api",
+    note="the issuer ID is not stored with the key; tools take it as an argument",
+    fix="App Store Connect → Users and Access → Integrations → generate a key",
+)
+
 # --------------------------------------------------------------------------
 # paas / saas
 # --------------------------------------------------------------------------
@@ -489,6 +511,7 @@ CLOUDFLARE = Store(
     fix="wrangler login",
 )
 
+
 # --------------------------------------------------------------------------
 # ai
 # --------------------------------------------------------------------------
@@ -540,6 +563,7 @@ BUILTIN: tuple[Store, ...] = (
     NPM,
     PYPI,
     CARGO,
+    APPSTORECONNECT,
     FIREBASE,
     SUPABASE,
     VERCEL,

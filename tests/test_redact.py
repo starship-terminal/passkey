@@ -24,7 +24,7 @@ from passkey.render import (
 )
 from passkey.scan import scan
 
-from .conftest import ALL_SECRETS, AWS_KEY_ID, REVEALABLE_SECRETS
+from .conftest import ALL_SECRETS, ASC_KEY_ID, AWS_KEY_ID, REVEALABLE_SECRETS
 
 
 def _all_output(reveal: bool = False) -> str:
@@ -66,6 +66,7 @@ def test_reveal_does_emit_secrets(fake_home, secret):
 def test_identifiers_stay_visible(fake_home):
     """An access key ID is how you find the key upstream. Masking it is unhelpful."""
     assert AWS_KEY_ID in _all_output(reveal=False)
+    assert ASC_KEY_ID in _all_output(reveal=False)
 
 
 def test_mask_keeps_length_and_tail():

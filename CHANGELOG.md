@@ -10,9 +10,14 @@ and the distribution name are `passkey`. `credmap` remains a console script
 for this release and prints a one-line notice. `~/.config/passkey` is read
 first; `~/.config/credmap` is the fallback when the new file is absent.
 
-Repository, documentation and CI work. Other edits under `src/` are ruff's
+One new store, plus repository, documentation and CI work. Other edits under `src/` are ruff's
 formatting, three `try`/`except`/`pass` blocks rewritten as
 `contextlib.suppress`, and long string literals split.
+
+### Stores
+
+- New built-in store `appstoreconnect` (aliases `apple`, `asc`, `notarytool`, `altool`, `testflight`) for App Store Connect API keys in `~/.appstoreconnect/private_keys`, `~/.private_keys` and `~/private_keys`, or `$API_PRIVATE_KEYS_DIR`. A new `p8dir` format lists each `AuthKey_<KEYID>.p8` by key ID without opening it, skips entries that are not regular files, and notes any key readable by group or others or that cannot be stat'd.
+- A parser can now attach its own fix to a note or error, so `doctor` prints `chmod 600 <key>` for a loose key file instead of the store's advice to generate a new key.
 
 ### Documentation
 

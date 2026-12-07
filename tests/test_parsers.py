@@ -133,6 +133,31 @@ def test_keydir_pairs_public_with_private(fake_home):
     assert key.fields["private_key_present"] is True
 
 
+def test_p8dir_lists_keys_by_id_without_opening_them(fake_home):
+    result = result_for("appstoreconnect")
+    assert profile_names(result) == {"FAKEKEY123"}
+    key = result.profiles[0]
+    assert key.fields == {"key_id": "FAKEKEY123", "mode": "0600"}
+    found = next(fp for fp in result.paths if fp.exists)
+    assert found.note == ""
+
+
+def test_p8dir_warns_on_a_group_readable_key(fake_home):
+    key = fake_home / ".appstoreconnect/private_keys/AuthKey_FAKEKEY123.p8"
+    key.chmod(0o644)
+    result = result_for("appstoreconnect")
+    found = next(fp for fp in result.paths if fp.exists)
+    assert found.note_level == "warn"
+    assert "AuthKey_FAKEKEY123.p8" in found.note
+
+
+def test_p8dir_ignores_other_files(fake_home):
+    keys = fake_home / ".appstoreconnect/private_keys"
+    (keys / "notes.txt").write_text("not a key", encoding="utf-8")
+    (keys / "AuthKey_X.pem").write_text("wrong suffix", encoding="utf-8")
+    assert profile_names(result_for("appstoreconnect")) == {"FAKEKEY123"}
+
+
 def test_raw_token_file(fake_home):
     result = result_for("huggingface")
     assert profile_names(result) == {"token"}
@@ -352,3 +377,57 @@ def test_sqlite_stays_read_only_on_an_escaped_path(tmp_path):
             con.execute("delete from credentials")
     finally:
         con.close()
+
+
+# --------------------------------------------------------------------------
+# p8dir: App Store Connect keys
+# --------------------------------------------------------------------------
+
+_ASC_DIR = ".appstoreconnect/private_keys"
+
+
+def test_p8dir_never_opens_a_key(fake_home, monkeypatch):
+    """Listing and stat are allowed; any open of a .p8 fails the test."""
+    import builtins
+    import io
+
+    def guard(real):
+        def wrapped(file, *args, **kwargs):
+            if str(file).endswith(".p8"):
+                raise AssertionError(f"opened {file}")
+            return real(file, *args, **kwargs)
+
+        return wrapped
+
+    monkeypatch.setattr(builtins, "open", guard(builtins.open))
+    monkeypatch.setattr(io, "open", guard(io.open))
+    monkeypatch.setattr(os, "open", guard(os.open))
+    assert profile_names(result_for("appstoreconnect")) == {"FAKEKEY123"}
+
+
+def test_p8dir_skips_a_directory_named_like_a_key(fake_home):
+    (fake_home / _ASC_DIR / "AuthKey_BACKUP.p8").mkdir()
+    assert profile_names(result_for("appstoreconnect")) == {"FAKEKEY123"}
+
+
+def test_p8dir_loose_key_gets_a_chmod_fix_not_a_new_key(fake_home):
+    from passkey.doctor import diagnose
+
+    (fake_home / _ASC_DIR / "AuthKey_FAKEKEY123.p8").chmod(0o644)
+    findings = [f for f in diagnose(scan(load())) if f.store == "appstoreconnect"]
+    assert [f.fix for f in findings] == [
+        "chmod 600 ~/.appstoreconnect/private_keys/AuthKey_FAKEKEY123.p8"
+    ]
+
+
+@_NOT_ROOT
+def test_p8dir_unstatable_keys_are_an_error_not_an_empty_store(fake_home):
+    keys = fake_home / _ASC_DIR
+    keys.chmod(0o400)  # names can be listed, children cannot be stat'd
+    try:
+        result = result_for("appstoreconnect")
+    finally:
+        keys.chmod(0o700)
+    found = next(fp for fp in result.paths if fp.path == keys)
+    assert found.error == "1 key file(s) could not be checked"
+    assert found.fix == "chmod 700 ~/.appstoreconnect/private_keys"

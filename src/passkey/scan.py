@@ -32,6 +32,7 @@ def scan_store(store: Store) -> StoreResult:
                     profiles=parsed.profiles,
                     note=parsed.note,
                     note_level=parsed.note_level,
+                    fix=parsed.fix,
                     error=parsed.error or None,
                 )
             )
