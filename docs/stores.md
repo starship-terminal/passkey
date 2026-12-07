@@ -1,6 +1,6 @@
 # Built-in stores
 
-The registry ships 26 stores. Each is a `Store` literal in
+The registry ships 27 stores. Each is a `Store` literal in
 `src/passkey/registry.py`, and each is data, not code: adding a provider means
 adding a literal, not a parser or a special case.
 
@@ -49,6 +49,7 @@ Conventions used below:
 | `npm` | npm | | `~/.npmrc` opaque, secrets, marker | `npm login` |
 | `pypi` | PyPI | twine, pypirc | `~/.pypirc` ini, secrets, marker | |
 | `cargo` | Cargo / crates.io | rust, crates | `~/.cargo/credentials.toml` opaque, secrets, marker | `cargo login` |
+| `appstoreconnect` | App Store Connect API keys | apple, asc, notarytool, altool, testflight | `~/.appstoreconnect/private_keys` p8dir, keys, marker, `$API_PRIVATE_KEYS_DIR` · `~/.private_keys` p8dir, keys, marker · `~/private_keys` p8dir, keys, marker. These are the directories `altool` and `notarytool` search | App Store Connect → Users and Access → Integrations → generate a key |
 
 ## paas
 
@@ -87,6 +88,7 @@ wins a conflict.
 | `gh` | oauth_token | user, git_protocol |
 | `netrc` | password, account | login |
 | `pypi` | password | username, repository |
+| `appstoreconnect` | | key_id |
 | `firebase` | refresh_token, access_token, tokens | user, email |
 | `vercel` | token | |
 | `fly` | access_token | |

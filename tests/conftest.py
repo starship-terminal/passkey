@@ -58,6 +58,8 @@ FLY_TOKEN = "FAKE-fly-whole-file-scalar-0123456789"
 PYPI_BROKEN = "FAKE-pypi-secret-on-the-broken-line-0123"
 DOCTL_BROKEN = "FAKE-doctl-secret-broken-line-0123"
 AUTHINFO_BROKEN = "FAKE-authinfo-secret-broken-line-0123"
+# Inside an App Store Connect .p8, which is listed by name and never opened.
+ASC_PRIVATE_KEY = "FAKE-asc-p8-private-key-body-0123456789"
 
 REVEALABLE_SECRETS = (
     AWS_SECRET,
@@ -69,11 +71,12 @@ REVEALABLE_SECRETS = (
     PULUMI_TOKEN,
     FLY_TOKEN,
 )
-UNPARSED_SECRETS = (PYPI_BROKEN, DOCTL_BROKEN, AUTHINFO_BROKEN)
+UNPARSED_SECRETS = (PYPI_BROKEN, DOCTL_BROKEN, AUTHINFO_BROKEN, ASC_PRIVATE_KEY)
 
 ALL_SECRETS = REVEALABLE_SECRETS + UNPARSED_SECRETS
 
 AWS_KEY_ID = "AKIAFAKEFAKEFAKEFAKE"  # an identifier — must stay visible
+ASC_KEY_ID = "FAKEKEY123"  # also an identifier, taken from the .p8 file name
 
 
 def _iso(delta_days: int) -> str:
@@ -256,6 +259,13 @@ def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     _write(home / ".ssh/id_ed25519", "FAKE PRIVATE KEY\n")
     (home / ".ssh").chmod(0o700)
+
+    # --- App Store Connect API key: identified by file name only ---
+    _write(
+        home / f".appstoreconnect/private_keys/AuthKey_{ASC_KEY_ID}.p8",
+        f"-----BEGIN PRIVATE KEY-----\n{ASC_PRIVATE_KEY}\n-----END PRIVATE KEY-----\n",
+    )
+    (home / ".appstoreconnect/private_keys").chmod(0o700)
 
     # --- huggingface: a bare token file ---
     _write(cache / "huggingface/token", HF_TOKEN + "\n")

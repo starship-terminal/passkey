@@ -133,6 +133,31 @@ def test_keydir_pairs_public_with_private(fake_home):
     assert key.fields["private_key_present"] is True
 
 
+def test_p8dir_lists_keys_by_id_without_opening_them(fake_home):
+    result = result_for("appstoreconnect")
+    assert profile_names(result) == {"FAKEKEY123"}
+    key = result.profiles[0]
+    assert key.fields == {"key_id": "FAKEKEY123", "mode": "0600"}
+    found = next(fp for fp in result.paths if fp.exists)
+    assert found.note == ""
+
+
+def test_p8dir_warns_on_a_group_readable_key(fake_home):
+    key = fake_home / ".appstoreconnect/private_keys/AuthKey_FAKEKEY123.p8"
+    key.chmod(0o644)
+    result = result_for("appstoreconnect")
+    found = next(fp for fp in result.paths if fp.exists)
+    assert found.note_level == "warn"
+    assert "AuthKey_FAKEKEY123.p8" in found.note
+
+
+def test_p8dir_ignores_other_files(fake_home):
+    keys = fake_home / ".appstoreconnect/private_keys"
+    (keys / "notes.txt").write_text("not a key", encoding="utf-8")
+    (keys / "AuthKey_X.pem").write_text("wrong suffix", encoding="utf-8")
+    assert profile_names(result_for("appstoreconnect")) == {"FAKEKEY123"}
+
+
 def test_raw_token_file(fake_home):
     result = result_for("huggingface")
     assert profile_names(result) == {"token"}

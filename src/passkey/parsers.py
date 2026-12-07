@@ -481,6 +481,38 @@ def parse_keydir(path: Path, spec: PathSpec) -> ParseResult:
     return _ok(profiles)
 
 
+def parse_p8dir(path: Path, spec: PathSpec) -> ParseResult:
+    """App Store Connect API keys: one ``AuthKey_<KEYID>.p8`` per key.
+
+    The key ID is in the file name, so the files are listed and stat'd but
+    never opened.
+    """
+    profiles = []
+    loose = []
+    try:
+        keys = sorted(path.glob("AuthKey_*.p8"))
+    except OSError as exc:
+        return _fail(str(exc))
+    for key in keys:
+        key_id = key.stem.removeprefix("AuthKey_")
+        try:
+            mode = key.stat().st_mode & 0o777
+        except OSError:
+            continue
+        if mode & 0o077:
+            loose.append(key.name)
+        profiles.append(
+            Profile(name=key_id, fields={"key_id": key_id, "mode": f"{mode:04o}"})
+        )
+    if loose:
+        return _ok(
+            profiles,
+            "readable by group or others: " + ", ".join(loose) + " (chmod 600)",
+            note_level="warn",
+        )
+    return _ok(profiles)
+
+
 def parse_raw(path: Path, spec: PathSpec) -> ParseResult:
     """A file whose entire contents are one token."""
     try:
@@ -506,6 +538,7 @@ PARSERS = {
     "netrc": parse_netrc,
     "jsondir": parse_jsondir,
     "keydir": parse_keydir,
+    "p8dir": parse_p8dir,
     "raw": parse_raw,
     "opaque": parse_opaque,
 }

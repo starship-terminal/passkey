@@ -158,7 +158,7 @@ check. Warnings and info alone exit 0.
 
 ## Extending
 
-passkey ships 26 providers. Add your own without editing the package, in
+passkey ships 27 providers. Add your own without editing the package, in
 `~/.config/passkey/registry.toml`:
 
 ```toml
@@ -203,7 +203,7 @@ group or others is refused with a reason on stderr. Formats available: `ini`,
 ## Documentation
 
 [docs/](docs/README.md) is the full reference: every command, flag and exit
-code, the 26 built-in stores, the `--json` schema, the redaction rules,
+code, the 27 built-in stores, the `--json` schema, the redaction rules,
 installing through Nix, the security model, and the open review findings.
 [AGENTS.md](AGENTS.md) is the short version for coding agents.
 [FEATURES.md](FEATURES.md) lists every feature, shipped or planned, with its tests.
