@@ -16,6 +16,7 @@ from __future__ import annotations
 import configparser
 import json
 import sqlite3
+import stat
 import urllib.parse
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -23,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from .model import EXPIRED, UNKNOWN, VALID, PathSpec, Profile
+from .resolve import shell_path
 
 
 @dataclass(frozen=True)
@@ -50,18 +52,27 @@ class ParseResult:
     note: str = ""
     error: str = ""
     note_level: str = "info"
+    # A shell command that fixes what the note or error describes, for when
+    # the store's re-authenticate advice would be wrong (a loose file mode is
+    # fixed with chmod, not by minting a new credential).
+    fix: str = ""
 
 
 def _ok(
     profiles: list[Profile] | None = None,
     note: str = "",
     note_level: str = "info",
+    fix: str = "",
 ) -> ParseResult:
-    return ParseResult(profiles=profiles or [], note=note, note_level=note_level)
+    return ParseResult(
+        profiles=profiles or [], note=note, note_level=note_level, fix=fix
+    )
 
 
-def _fail(error: str, profiles: list[Profile] | None = None) -> ParseResult:
-    return ParseResult(profiles=profiles or [], error=error)
+def _fail(
+    error: str, profiles: list[Profile] | None = None, fix: str = ""
+) -> ParseResult:
+    return ParseResult(profiles=profiles or [], error=error, fix=fix)
 
 
 # --------------------------------------------------------------------------
@@ -485,31 +496,49 @@ def parse_p8dir(path: Path, spec: PathSpec) -> ParseResult:
     """App Store Connect API keys: one ``AuthKey_<KEYID>.p8`` per key.
 
     The key ID is in the file name, so the files are listed and stat'd but
-    never opened.
+    never opened. A key that cannot be stat'd is counted rather than dropped,
+    so an unreadable directory reads as a failed audit, not an empty store.
     """
     profiles = []
-    loose = []
+    loose: list[Path] = []
+    unchecked = 0
     try:
         keys = sorted(path.glob("AuthKey_*.p8"))
     except OSError as exc:
         return _fail(str(exc))
     for key in keys:
-        key_id = key.stem.removeprefix("AuthKey_")
         try:
-            mode = key.stat().st_mode & 0o777
+            st = key.stat()
         except OSError:
+            unchecked += 1
             continue
+        if not stat.S_ISREG(st.st_mode):
+            continue
+        mode = st.st_mode & 0o777
         if mode & 0o077:
-            loose.append(key.name)
+            loose.append(key)
+        key_id = key.stem.removeprefix("AuthKey_")
         profiles.append(
             Profile(name=key_id, fields={"key_id": key_id, "mode": f"{mode:04o}"})
         )
+
+    fixes = [f"chmod 600 {shell_path(key)}" for key in loose]
+    if unchecked:
+        # Names listed but children not stat-able: the directory lacks x.
+        fixes.insert(0, f"chmod 700 {shell_path(path)}")
+        if not profiles:
+            return _fail(
+                f"{unchecked} key file(s) could not be checked", fix="; ".join(fixes)
+            )
+    notes = []
+    if unchecked:
+        notes.append(f"{unchecked} key file(s) could not be checked")
     if loose:
-        return _ok(
-            profiles,
-            "readable by group or others: " + ", ".join(loose) + " (chmod 600)",
-            note_level="warn",
+        notes.append(
+            "readable by group or others: " + ", ".join(key.name for key in loose)
         )
+    if notes:
+        return _ok(profiles, "; ".join(notes), note_level="warn", fix="; ".join(fixes))
     return _ok(profiles)
 
 

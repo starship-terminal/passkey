@@ -6,32 +6,19 @@ filesystem alone did not make it obvious.
 
 from __future__ import annotations
 
-import shlex
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 
 from .model import DEAD, EXPIRED, NO_CLI, Finding, StoreResult
 from .parsers import parse_timestamp
-from .resolve import display, expand
+from .resolve import display, expand, shell_path
 from .scan import dir_size
 
 
 def _shell_path(path: Path) -> str:
-    """A path as a shell word, safe to paste into the fix line we print.
-
-    A bloat directory or a relocated store can hold a space, and the remedies
-    here are meant to be copied straight into a shell: an unquoted
-    ``rm -rf ~/my logs/*`` deletes the wrong thing. The leading ``~/`` stays
-    outside the quotes because tilde expansion only happens unquoted, and
-    ``~/'my logs'`` is both expanded and safe.
-    """
-    text = display(path)
-    if text == "~":
-        return text
-    if text.startswith("~/"):
-        return "~/" + shlex.quote(text[2:])
-    return shlex.quote(text)
+    """A path as a shell word; see ``resolve.shell_path``."""
+    return shell_path(path)
 
 
 def _human_size(size: int) -> str:
@@ -173,7 +160,7 @@ def _notes(results: list[StoreResult]) -> list[Finding]:
                         level="warn" if warn else "info",
                         store=result.store.id,
                         message=fp.note,
-                        fix=result.store.fix if warn else "",
+                        fix=(fp.fix or result.store.fix) if warn else "",
                     )
                 )
             # Independent of the note: a file can fail to parse and have
@@ -184,7 +171,7 @@ def _notes(results: list[StoreResult]) -> list[Finding]:
                         level="warn",
                         store=result.store.id,
                         message=f"{display(fp.path)}: {fp.error}",
-                        fix=result.store.fix,
+                        fix=fp.fix or result.store.fix,
                     )
                 )
     return findings

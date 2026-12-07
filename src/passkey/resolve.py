@@ -8,6 +8,7 @@ single place that knows the precedence rules.
 from __future__ import annotations
 
 import os
+import shlex
 from pathlib import Path
 
 from .model import PathSpec
@@ -82,6 +83,23 @@ def display(path: Path) -> str:
     if s.startswith(prefix):
         return "~" + os.sep + s[len(prefix) :]
     return s
+
+
+def shell_path(path: Path) -> str:
+    """A path as a shell word, safe to paste into a printed fix line.
+
+    A bloat directory or a relocated store can hold a space, and the remedies
+    are meant to be copied straight into a shell: an unquoted
+    ``rm -rf ~/my logs/*`` deletes the wrong thing. The leading ``~/`` stays
+    outside the quotes because tilde expansion only happens unquoted, and
+    ``~/'my logs'`` is both expanded and safe.
+    """
+    text = display(path)
+    if text == "~":
+        return text
+    if text.startswith("~/"):
+        return "~/" + shlex.quote(text[2:])
+    return shlex.quote(text)
 
 
 def overridden_by(spec: PathSpec) -> str | None:

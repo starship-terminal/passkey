@@ -111,6 +111,9 @@ class FoundPath:
     # "info" or "warn". Set by the parser, never inferred from the note's
     # wording; see ParseResult in parsers.py.
     note_level: str = "info"
+    # A remedy specific to this path's note or error, set by the parser. When
+    # empty, doctor falls back to the store's re-authenticate advice.
+    fix: str = ""
 
 
 @dataclass

@@ -18,6 +18,7 @@ passkey never runs that command itself.
 | Unparsable file | warn | A path exists but its parser reported an error | the store's login command |
 | Other notes | info | Keychain indirection, current kube context, stale gcloud token cache, opaque stores | |
 | Loose permissions | warn | A `secrets`, `keys` or `token-cache` path is readable by group or others | `chmod 600 <path>`, or `chmod 700` for a directory, with the path shell-quoted |
+| Loose or unchecked key files | warn, or the Unparsable file check when no key could be checked | A `p8dir` key inside the directory is readable by group or others, or could not be stat'd | `chmod 600` per loose key and `chmod 700` on the directory when keys could not be stat'd, shell-quoted; the parser supplies these instead of the store's advice |
 | Bloat | info | A declared bloat directory exceeds its threshold (gcloud logs over 500 MB); size shown in MB below 1 GB | `rm -rf <path>/*`, with the path shell-quoted and a leading `~/` left for the shell to expand |
 | Empty store | info | The store's marker exists but no profiles were parsed and no note explains why | |
 
